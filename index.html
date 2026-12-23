@@ -1,0 +1,115 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Noël avec Chadrac</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;700;800&display=swap">
+<style>
+/* Nuit de Noël : carte centrée, guirlande, vœux, compte à rebours, sapin, musique */
+:root{--nuit:#0b1f3a;--nuit2:#123a5c;--neige:#f5f9ff;--or:#ffd36b;--rouge:#c8102e;--sapin:#1f8a55;color-scheme:dark}
+body{background:linear-gradient(var(--nuit),var(--nuit2)) fixed,var(--nuit);color:var(--neige);font-family:Nunito,system-ui,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+main{max-width:560px;margin:auto;padding-block:8px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.guirlande{display:flex;justify-content:space-between;border-top:2px solid var(--sapin);margin-top:8px}
+.guirlande i{width:12px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:clig 1.4s infinite alternate;animation-delay:var(--d)}
+@keyframes clig{to{opacity:.35;box-shadow:none}}
+h1{font:400 clamp(3.2rem,15vw,5.2rem)/1.1 "Great Vibes",cursive;color:var(--or);margin:28px 0 8px;text-shadow:0 0 18px #ffb30066}
+p{font-size:1.1rem;margin:8px 0;text-wrap:balance}
+.compte{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}
+.compte div{background:var(--rouge);border:2px solid var(--or);border-radius:12px;padding:10px 0}
+.compte b{display:block;font-size:clamp(1.7rem,9vw,2.8rem);font-variant-numeric:tabular-nums}
+.compte span{font-size:.75rem}
+svg{width:min(300px,80%);height:auto}
+.boule{animation:clig 1s infinite alternate}
+button{font:700 1rem Nunito,system-ui,sans-serif;border-radius:999px;padding:12px 18px;border:2px solid var(--or);background:transparent;color:var(--neige);cursor:pointer}
+button[aria-pressed=true]{background:var(--or);color:var(--nuit)}
+button:focus-visible{outline:3px solid var(--neige);outline-offset:2px}
+#airs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#accueil{position:fixed;inset:0;z-index:3;background:var(--nuit);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#paroles{margin:8px 0 16px}
+#paroles p{margin:4px 0;opacity:.6}
+#paroles p.ici{opacity:1;color:var(--or);font-weight:800}
+.signe{display:block;font:400 2.6rem "Great Vibes",cursive;color:var(--or);margin-top:8px;transform:rotate(-4deg)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
+</style>
+<canvas id="neigeC" aria-hidden="true"></canvas>
+<div id="accueil"><p>J'ai préparé un petit quelque chose pour vous.</p><button id="entrer">Ouvrir (avec la musique)</button></div>
+<main>
+<div class="guirlande" id="g" aria-hidden="true"></div>
+<h1>Joyeux Noël</h1>
+<p id="voeu">Je ne voulais pas laisser passer Noël sans penser à vous. Que la maison soit pleine, que la table soit bonne et que la paix reste avec vous.<span class="signe">Chadrac</span></p>
+<p id="etat">Encore un peu de patience :</p>
+<div class="compte" id="compte">
+<div><b id="j">0</b><span>jours</span></div><div><b id="h">00</b><span>heures</span></div><div><b id="m">00</b><span>minutes</span></div><div><b id="s">00</b><span>secondes</span></div>
+</div>
+<svg viewBox="0 0 200 240" role="img" aria-label="Sapin de Noël décoré avec des cadeaux">
+<rect x="88" y="190" width="24" height="30" fill="#7a4a25"/>
+<path d="M100 30 145 90H125L165 140H140L180 200H20L60 140H35L75 90H55Z" fill="#1f8a55"/>
+<path d="M66 100Q100 120 135 98M52 150Q100 178 150 148" stroke="#ffd36b" stroke-width="3" fill="none"/>
+<path d="M100 8l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="#ffd36b"/>
+<g class="boule"><circle cx="85" cy="80" r="7" fill="#c8102e"/><circle cx="125" cy="128" r="7" fill="#ffd36b"/><circle cx="60" cy="182" r="7" fill="#4db8ff"/><circle cx="135" cy="182" r="7" fill="#c8102e"/></g>
+<g class="boule" style="animation-delay:.5s"><circle cx="115" cy="82" r="7" fill="#4db8ff"/><circle cx="75" cy="130" r="7" fill="#f5f9ff"/><circle cx="100" cy="168" r="8" fill="#ff5ca8"/></g>
+<rect x="30" y="205" width="40" height="30" fill="#c8102e"/><path d="M50 205v30M30 215h40" stroke="#ffd36b" stroke-width="5"/>
+<rect x="135" y="212" width="35" height="23" fill="#2673c9"/><path d="M152 212v23" stroke="#f5f9ff" stroke-width="5"/>
+</svg>
+<p>On chante ensemble ? Choisissez un air.</p>
+<div id="paroles" aria-live="off"></div>
+<div id="airs"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const col=['#ff4d5e','#ffd36b','#4db8ff','#5fe08a','#ff5ca8'];
+for(let i=0;i<14;i++){const l=document.createElement('i');l.style.setProperty('--c',col[i%5]);l.style.setProperty('--d',(i%3*.4)+'s');$('g').append(l)}
+const noel=new Date(2026,11,25,0,0,0);
+function tic(){
+  let r=Math.max(0,Math.floor((noel-Date.now())/1000));
+  if(!r){$('compte').hidden=true;$('etat').textContent="Ça y est, c'est Noël !";return}
+  $('j').textContent=Math.floor(r/86400);
+  for(const[id,v]of[['h',r/3600%24],['m',r/60%60],['s',r%60]])$(id).textContent=String(Math.floor(v)).padStart(2,'0');
+  setTimeout(tic,500);
+}
+tic();
+const r1="C4:1 F4:.75 F4:.25 F4:1 G4:1 A4:.75 A4:.25 A4:1.5", r2="A4:.5 G4:.5 A4:.5 A#4:1 E4:1 G4:1 F4:2";
+const a1="A4:1 A4:1 A4:1 C5:1 C5:1.5 A#4:.5 A4:2", a2="A4:1 G4:1 A4:1 C5:1 A4:1.5 G4:.5 F4:2";
+const gl="C5:2 D5:.5 C5:.5 A#4:.5 A4:.5 A#4:2 C5:.5 A#4:.5 A4:.5 G4:.5 A4:2 A#4:.5 A4:.5 G4:.5 F4:.5 G4:1.5 C4:.5 C4:2 F4:1 G4:1 A4:1 A#4:1 A4:2 G4:2";
+const airs=[
+['Mon beau sapin',.55,[["Mon beau sapin, roi des forêts,",r1],["Que j'aime ta verdure !",r2],["Quand, par l'hiver, bois et guérets","C5:.5 C5:.5 A4:.5 D5:1.5 C5:.5 C5:.5 A#4:.5 A#4:1.5"],["Sont dépouillés de leurs attraits,","A#4:.5 A#4:.5 G4:.5 C5:1.5 A#4:.5 A#4:.5 A4:.5 A4:1.5"],["Mon beau sapin, roi des forêts,",r1],["Tu gardes ta parure.",r2]]],
+['Il est né le divin enfant',.42,[["Il est né le divin enfant,","C4:1 F4:1 F4:1 A4:1 F4:1 C4:2"],["Jouez hautbois, résonnez musettes !","F4:1 F4:1 G4:1 A4:1 A#4:1 A4:1 G4:2"],["Il est né le divin enfant,","C4:1 F4:1 F4:1 A4:1 F4:1 C4:2"],["Chantons tous son avènement !","F4:1 F4:1 G4:1 A4:.5 G4:.5 F4:3"]]],
+['Les anges dans nos campagnes',.4,[["Les anges dans nos campagnes",a1],["Ont entonné l'hymne des cieux,",a2],["Et l'écho de nos montagnes",a1],["Redit ce chant mélodieux :",a2],["Gloria in excelsis Deo !",gl],["Gloria in excelsis Deo !",gl+" F4:3"]]],
+['Vive le vent',.28,[["","E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2"]]],
+['Douce nuit',.45,[["","G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3"]]],
+['Nous vous souhaitons',.36,[["","G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2"]]],
+['Joie au monde',.38,[["","C5:2 B4:1.5 A4:.5 G4:3 F4:1 E4:2 D4:2 C4:3 G4:1 A4:3 A4:1 B4:3 B4:1 C5:4"]]],
+['Peuple fidèle',.42,[["","G4:1 G4:2 D4:1 G4:1 A4:2 D4:2 B4:1 A4:1 B4:1 C5:1 B4:2 A4:1 G4:1 G4:2 F#4:1 E4:1 F#4:1 G4:1 A4:1 B4:1 F#4:2 E4:1.5 D4:.5 D4:3"]]]];
+const demi={C:-9,'C#':-8,D:-7,'D#':-6,E:-5,F:-4,'F#':-3,G:-2,'G#':-1,A:0,'A#':1,B:2};
+let ctx,sortie,actif=null,minuteries=[];
+function stop(){minuteries.forEach(clearTimeout);minuteries=[];if(sortie)sortie.disconnect();sortie=null;actif=null;$('paroles').textContent='';[...$('airs').children].forEach(b=>b.setAttribute('aria-pressed','false'))}
+function jouer(i){
+  stop();actif=i;[...$('airs').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();sortie=ctx.createGain();sortie.connect(ctx.destination);
+  const[,temps,lignes]=airs[i];let t=ctx.currentTime+.1;
+  const ps=lignes.filter(l=>l[0]).map(l=>{const p=document.createElement('p');p.textContent=l[0];$('paroles').append(p);return p});
+  lignes.forEach(([,notes],n)=>{
+    minuteries.push(setTimeout(()=>ps.forEach((p,k)=>p.className=k===n?'ici':''),(t-ctx.currentTime)*1000));
+    for(const note of notes.split(' ')){
+      const[nom,d]=note.split(':'),f=440*2**((demi[nom.slice(0,-1)]+(nom.slice(-1)-4)*12)/12),dur=d*temps;
+      for(const[mult,vol]of[[1,.22],[2,.06]]){
+        const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f*mult;
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+        o.connect(g).connect(sortie);o.start(t);o.stop(t+dur);
+      }
+      t+=dur;
+    }
+  });
+  minuteries.push(setTimeout(()=>jouer((i+1)%airs.length),(t-ctx.currentTime+1.5)*1000));
+}
+airs.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a[0];b.setAttribute('aria-pressed','false');b.onclick=()=>actif===i?stop():jouer(i);$('airs').append(b)});
+$('entrer').onclick=()=>{$('accueil').hidden=true;jouer(0)};
+const c=$('neigeC'),x=c.getContext('2d');
+const flocons=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.5,v:.0005+Math.random()*.0015}));
+(function neige(t){
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.8)';
+  for(const f of flocons){f.y=(f.y+f.v)%1;x.beginPath();x.arc(f.x*c.width+Math.sin((t||0)/900+f.r*9)*8,f.y*c.height,f.r,0,7);x.fill()}
+  requestAnimationFrame(neige);
+})();
+</script>
+
+</body></html>
